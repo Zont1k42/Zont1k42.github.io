@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+content="width=device-width,initial-scale=1.0">
+
+<title>CharDraw v5</title>
+
+<style>
+
+body{
+
+background:#111;
+color:white;
+font-family:Consolas,monospace;
+text-align:center;
+margin:0;
+
+}
+
+button,input,select,textarea{
+
+margin:5px;
+
+}
+
+#logo{
+
+white-space:pre;
+font-size:10px;
+line-height:10px;
+color:#00ff88;
+margin-top:10px;
+
+}
+
+#container{
+
+display:flex;
+justify-content:center;
+gap:20px;
+flex-wrap:wrap;
+
+}
+
+#preview,#video{
+
+max-width:250px;
+border-radius:10px;
+
+}
+
+#video{
+
+display:none;
+
+}
+
+#ascii{
+
+background:black;
+padding:10px;
+overflow:auto;
+white-space:pre;
+font-family:monospace;
+font-size:7px;
+line-height:7px;
+max-width:1200px;
+max-height:700px;
+
+}
+
+canvas{
+
+display:none;
+
+}
+
+#closeCam{
+
+display:none;
+position:fixed;
+top:10px;
+right:10px;
+width:25px;
+height:25px;
+
+}
+
+textarea{
+
+width:300px;
+height:60px;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div id="logo">
+
+ ██████╗██╗  ██╗ █████╗ ██████╗ ██████╗ ██████╗  █████╗ ██╗    ██╗
+██╔════╝██║  ██║██╔══██╗██╔══██╗██╔══██╗██╔══██╗██╔══██╗██║    ██║
+██║     ███████║███████║██████╔╝██║  ██║██████╔╝███████║██║ █╗ ██║
+██║     ██╔══██║██╔══██║██╔══██╗██║  ██║██╔══██╗██╔══██║██║███╗██║
+╚██████╗██║  ██║██║  ██║██║  ██║██████╔╝██║  ██║██║  ██║╚███╔███╔╝
+ ╚═════╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝ ╚══╝╚══╝
+
+</div>
+
+<input
+type="file"
+id="file">
+
+<br>
+
+Ширина
+
+<input
+type="range"
+id="widthSlider"
+min="5"
+max="350"
+value="100">
+
+<span id="widthText">
+
+100
+
+</span>
+
+<br>
+
+Высота
+
+<input
+type="range"
+id="heightSlider"
+min="5"
+max="350"
+value="100">
+
+<span id="heightText">
+
+100
+
+</span>
+
+<br>
+
+Резкость
+
+<input
+type="range"
+id="detail"
+min="1"
+max="100"
+value="30">
+
+<span id="detailText">
+
+30
+
+</span>
+
+<br>
+
+<select id="mode">
+
+<option value="ascii">
+ASCII
+</option>
+
+<option value="emoji">
+Emoji
+</option>
+
+<option value="edge">
+Контуры
+</option>
+
+<option value="custom">
+Свои символы
+</option>
+
+</select>
+
+<label>
+
+<input
+type="checkbox"
+id="bw">
+
+Ч/Б
+
+</label>
+
+<label>
+
+<input
+type="checkbox"
+id="invert">
+
+Инверсия
+
+</label>
+
+<br>
+
+Свои символы
+
+<br>
+
+<textarea id="customChars">
+
+@%#*+=-:.
+
+</textarea>
+
+<br>
+
+<button onclick="copyText()">
+
+Копировать
+
+</button>
+
+<button onclick="downloadTxt()">
+
+TXT
+
+</button>
+
+<button onclick="saveImage()">
+
+Сохранить фото
+
+</button>
+
+<button onclick="startCamera()">
+
+Вебка
+
+</button>
+
+<button id="closeCam">
+
+✖
+
+</button>
+
+<div id="container">
+
+<div>
+
+<h3>
+
+Источник
+
+</h3>
+
+<img id="preview">
+
+<video
+id="video"
+autoplay
+playsinline>
+</video>
+
+</div>
+
+<div>
+
+<h3>
+
+Результат
+
+</h3>
+
+<div id="ascii"></div>
+
+</div>
+
+</div>
+
+<canvas id="canvas"></canvas>
+
+<script>
+
+let chars=
+"@B8&WM#*oahkbdpqwmZO0QLCJYXzcvunxrjft/\\|()1{}[]?-_+~<>i!lI;:,\"^`'. ";const emojiMap=[
+
+{emoji:"🍓",r:220,g:40,b:50},
+{emoji:"🌹",r:180,g:40,b:40},
+{emoji:"❤️",r:255,g:0,b:0},
+
+{emoji:"🍊",r:255,g:140,b:40},
+{emoji:"🥕",r:255,g:110,b:20},
+
+{emoji:"🍋",r:255,g:255,b:80},
+{emoji:"⭐",r:255,g:220,b:60},
+
+{emoji:"🌿",r:40,g:180,b:40},
+{emoji:"🌳",r:50,g:120,b:50},
+{emoji:"🥦",r:60,g:160,b:60},
+
+{emoji:"🌊",r:50,g:120,b:255},
+{emoji:"🐬",r:80,g:180,b:255},
+{emoji:"🦋",r:100,g:140,b:255},
+
+{emoji:"🍆",r:150,g:80,b:180},
+{emoji:"💜",r:180,g:90,b:255},
+
+{emoji:"🌰",r:120,g:80,b:50},
+{emoji:"🐻",r:150,g:100,b:60},
+
+{emoji:"☁️",r:240,g:240,b:240},
+{emoji:"🤍",r:255,g:255,b:255},
+
+{emoji:"🌑",r:20,g:20,b:20},
+{emoji:"🖤",r:0,g:0,b:0}
+
+];
+
+const bwEmoji=[
+
+"⬜",
+"🤍",
+"☁️",
+"🌕",
+"🪨",
+"🌑",
+"🖤",
+"⬛"
+
+];
+
+let currentImg=null;
+
+let lastAscii="";
+
+let stream=null;
+
+let cameraInterval=null;
+
+widthSlider.oninput=()=>{
+
+widthText.innerText=
+widthSlider.value;
+
+if(currentImg)
+draw(currentImg);
+
+};
+
+heightSlider.oninput=()=>{
+
+heightText.innerText=
+heightSlider.value;
+
+if(currentImg)
+draw(currentImg);
+
+};
+
+detail.oninput=()=>{
+
+detailText.innerText=
+detail.value;
+
+if(currentImg)
+draw(currentImg);
+
+};
+
+mode.oninput=()=>{
+
+if(currentImg)
+draw(currentImg);
+
+};
+
+bw.oninput=()=>{
+
+if(currentImg)
+draw(currentImg);
+
+};
+
+invert.oninput=()=>{
+
+if(currentImg)
+draw(currentImg);
+
+};
+
+customChars.oninput=()=>{
+
+if(currentImg)
+draw(currentImg);
+
+};
+
+file.onchange=e=>{
+
+const img=new Image();
+
+img.onload=()=>{
+
+currentImg=img;
+
+preview.src=img.src;
+
+preview.style.display="block";
+
+video.style.display="none";
+
+draw(img);
+
+};
+
+img.src=
+URL.createObjectURL(
+e.target.files[0]
+);
+
+};
+
+function nearestEmoji(r,g,b){
+
+if(bw.checked){
+
+let bright=(r+g+b)/3;
+
+let index=Math.floor(
+
+bright/255*
+(bwEmoji.length-1)
+
+);
+
+return bwEmoji[index];
+
+}
+
+let best="🌑";
+
+let bestDist=999999999;
+
+for(let e of emojiMap){
+
+let dist=
+
+(r-e.r)*(r-e.r)+
+(g-e.g)*(g-e.g)+
+(b-e.b)*(b-e.b);
+
+if(dist<bestDist){
+
+bestDist=dist;
+
+best=e.emoji;
+
+}
+
+}
+
+return best;
+
+}
+
+function edgeValue(
+x,
+y,
+width,
+gray
+){
+
+let i=y*width+x;
+
+let left=
+gray[Math.max(
+0,
+i-1
+)];
+
+let right=
+gray[Math.min(
+gray.length-1,
+i+1
+)];
+
+let up=
+gray[Math.max(
+0,
+i-width
+)];
+
+let down=
+gray[Math.min(
+gray.length-1,
+i+width
+)];
+
+return Math.abs(
+left-right
+)+Math.abs(
+up-down
+);
+}function draw(img){
+
+const canvas=document.getElementById(
+"canvas"
+);
+
+const ctx=canvas.getContext(
+"2d"
+);
+
+let width=parseInt(
+widthSlider.value
+);
+
+let height=parseInt(
+heightSlider.value
+);
+
+canvas.width=width;
+canvas.height=height;
+
+ctx.drawImage(
+img,
+0,
+0,
+width,
+height
+);
+
+let data=ctx.getImageData(
+0,
+0,
+width,
+height
+).data;
+
+let gray=[];
+
+for(let i=0;i<data.length;i+=4){
+
+gray.push(
+
+(data[i]+
+data[i+1]+
+data[i+2])/3
+
+);
+
+}
+
+let html="";
+let txt="";
+
+for(let y=0;y<height;y++){
+
+for(let x=0;x<width;x++){
+
+let i=(y*width+x)*4;
+
+let r=data[i];
+let g=data[i+1];
+let b=data[i+2];
+
+if(invert.checked){
+
+r=255-r;
+g=255-g;
+b=255-b;
+
+}
+
+let bright=(r+g+b)/3;
+
+let edge=edgeValue(
+x,
+y,
+width,
+gray
+);
+
+edge*=parseInt(
+detail.value
+)/10;
+
+if(bright+edge>255)
+bright=255;
+else
+bright+=edge;
+
+if(mode.value=="edge"){
+
+let ch=" ";
+
+if(edge>500)
+ch="@";
+else if(edge>300)
+ch="#";
+else if(edge>180)
+ch="*";
+else if(edge>100)
+ch="+";
+else if(edge>50)
+ch=".";
+else
+ch=" ";
+
+html+=
+`<span style="
+color:white
+">${ch}</span>`;
+
+txt+=ch;
+
+}
+
+else if(mode.value=="ascii"){
+
+let index=Math.floor(
+
+bright/255*
+(chars.length-1)
+
+);
+
+let ch=
+
+chars[
+chars.length-1-index
+];
+
+if(bw.checked){
+
+html+=
+`<span style="
+color:white
+">${ch}</span>`;
+
+}
+else{
+
+html+=
+`<span style="
+color:rgb(
+${r},
+${g},
+${b}
+)
+">${ch}</span>`;
+
+}
+
+txt+=ch;
+
+}
+
+else if(mode.value=="custom"){
+
+let userChars=
+
+customChars.value.trim();
+
+if(userChars.length==0)
+userChars="@";
+
+let index=Math.floor(
+
+bright/255*
+(userChars.length-1)
+
+);
+
+let ch=
+
+userChars[
+userChars.length-1-index
+];
+
+if(bw.checked){
+
+html+=
+`<span style="
+color:white
+">${ch}</span>`;
+
+}
+else{
+
+html+=
+`<span style="
+color:rgb(
+${r},
+${g},
+${b}
+)
+">${ch}</span>`;
+
+}
+
+txt+=ch;
+
+}
+
+else{
+
+let emoji=
+
+nearestEmoji(
+r,
+g,
+b
+);
+
+html+=
+`<span style="
+font-size:8px
+">${emoji}</span>`;
+
+txt+=emoji;
+
+}
+
+}
+
+html+="<br>";
+
+txt+="\n";
+
+}
+
+ascii.innerHTML=html;
+
+lastAscii=txt;
+
+}async function startCamera(){
+
+try{
+
+stream=await navigator.mediaDevices.getUserMedia({
+video:true
+});
+
+video.srcObject=stream;
+
+preview.style.display="none";
+video.style.display="block";
+
+closeCam.style.display="block";
+
+if(cameraInterval){
+
+clearInterval(
+cameraInterval
+);
+
+}
+
+cameraInterval=setInterval(()=>{
+
+draw(video);
+
+},80);
+
+}
+
+catch{
+
+alert(
+"Не удалось получить доступ к веб-камере"
+);
+
+}
+
+}
+
+closeCam.onclick=()=>{
+
+if(cameraInterval){
+
+clearInterval(
+cameraInterval
+);
+
+cameraInterval=null;
+
+}
+
+if(stream){
+
+stream.getTracks().forEach(
+track=>track.stop()
+);
+
+stream=null;
+
+}
+
+location.reload();
+
+};
+
+function copyText(){
+
+navigator.clipboard.writeText(
+lastAscii
+);
+
+alert(
+"Скопировано!"
+);
+
+}
+
+function downloadTxt(){
+
+let blob=new Blob(
+
+[lastAscii],
+
+{
+type:"text/plain"
+}
+
+);
+
+let a=document.createElement(
+"a"
+);
+
+a.href=URL.createObjectURL(
+blob
+);
+
+a.download="chardraw.txt";
+
+a.click();
+
+}function saveImage(){
+
+const canvas=document.getElementById(
+"canvas"
+);
+
+let link=document.createElement(
+"a"
+);
+
+link.downloadlink.href=canvas.toDataURL(
+"image/png"
+);
+
+link.click();
+
+}
+
+document.addEventListener(
+"keydown",
+e=>{
+
+if(
+e.key==="Escape"
+&&
+stream
+){
+
+closeCam.click();
+
+}
+
+});
+
+document.addEventListener(
+"dragover",
+e=>{
+
+e.preventDefault();
+
+});
+
+document.addEventListener(
+"drop",
+e=>{
+
+e.preventDefault();
+
+let f=e.dataTransfer.files[0];
+
+if(!f)return;
+
+const img=new Image();
+
+img.onload=()=>{
+
+currentImg=img;
+
+preview.src=img.src;
+
+preview.style.display="block";
+
+video.style.display="none";
+
+draw(img);
+
+};
+
+img.src=URL.createObjectURL(
+f
+);
+
+});
+
+[
+widthSlider,
+heightSlider,
+detail,
+mode,
+bw,
+invert,
+customChars
+
+].forEach(el=>{
+
+el.oninput=()=>{
+
+if(
+currentImg
+){
+
+draw(
+currentImg
+);
+
+}
+
+};
+
+});
+
+ascii.innerHTML=`
+
+<span style="color:#00ff88">
+
+ ██████╗██╗  ██╗ █████╗ ██████╗ ██████╗ ██████╗  █████╗ ██╗    ██╗
+██╔════╝██║  ██║██╔══██╗██╔══██╗██╔══██╗██╔══██╗██╔══██╗██║    ██║
+██║     ███████║███████║██████╔╝██║  ██║██████╔╝███████║██║ █╗ ██║
+██║     ██╔══██║██╔══██║██╔══██╗██║  ██║██╔══██╗██╔══██║██║███╗██║
+╚██████╗██║  ██║██║  ██║██║  ██║██████╔╝██║  ██║██║  ██║╚███╔███╔╝
+ ╚═════╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝ ╚══╝╚══╝
+
+Загрузите изображение
+или включите веб-камеру
+
+</span>
+
+`;
+
+console.log(
+"CharDraw v5 запущен"
+);
+
+</script>
+
+</body>
+</html>
